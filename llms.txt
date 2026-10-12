@@ -7,8 +7,8 @@ Core proposition: Make it easy for visitors to understand what a business offers
 ## Website
 
 - [Portfolio](https://liamhuang.dev/): Single-page introduction, About section describing the approach to website design and development, project placeholders, and contact form.
-- [Privacy policy](https://liamhuang.dev/privacy.html): Personal information handling and third-party processors.
-- [Accessibility statement](https://liamhuang.dev/accessibility.html): Accessibility features, WCAG 2.2 AA goals, and known limitations.
+- [Privacy policy](https://liamhuang.dev/privacy): Personal information handling and third-party processors.
+- [Accessibility statement](https://liamhuang.dev/accessibility): Accessibility features, WCAG 2.2 AA goals, and known limitations.
 
 ## Development focus
 
@@ -30,4 +30,4 @@ The two featured project slots are explicitly labeled placeholders. Project 01 h
 
 ## Technical details
 
-Static HTML5, CSS3, and vanilla JavaScript. Work Sans is provided by Google Fonts. Locally hosted GSAP and ScrollTrigger provide motion. With normal motion preferences, the About section pins at the viewport center during its reversible word-by-word color reveal. Selected Work words fade in, project cards flip into place, and the contact form fades upward. Reduced-motion preferences disable these animations, About pinning, and desktop wheel glide; text remains fully visible. Core content remains warm near-black and readable without JavaScript. FormSubmit processes contact form submissions. The site is suitable for static hosting on Vercel.
+Static HTML5, CSS3, and vanilla JavaScript. Work Sans is provided by Google Fonts. Locally hosted GSAP and ScrollTrigger provide motion. With normal motion preferences, the About section pins at the viewport center during its reversible word-by-word color reveal. Selected Work words fade in, project cards flip into place, and the contact form fades upward. Reduced-motion preferences replace those movements with short opacity cross-fades and disable About pinning and desktop wheel glide; text remains fully visible. Core content remains warm near-black and readable without JavaScript. FormSubmit processes contact form submissions. The site is suitable for static hosting on Vercel.

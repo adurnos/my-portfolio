@@ -38,7 +38,8 @@
       previousTime = time;
       target = Math.max(0, Math.min(target, maxScroll()));
       const dt = elapsed / 1000;
-      const stiffness = 6.25;
+      // Critically damped follow, tuned by feel: a 100px wheel tick settles in ~930ms.
+      const stiffness = 8;
       const offset = current - target;
       const spring = (velocity + stiffness * offset) * dt;
       const decay = Math.exp(-stiffness * dt);
@@ -391,10 +392,10 @@
       if (!entrancePlayed) {
         entrancePlayed = true;
         const entrance = gsap.timeline();
-        entrance.fromTo('.hero h1 span', { y: 32, opacity: 0 }, { y: 0, opacity: 1, duration: 1.8, stagger: .15, ease: 'sine.out', clearProps: 'opacity' }, 0);
-        entrance.fromTo('.wordmark', { opacity: 0 }, { opacity: 1, duration: 1.5, ease: 'sine.out', clearProps: 'opacity' }, 0);
-        entrance.fromTo('.hero-symbol', { opacity: 0 }, { opacity: 1, duration: 1.7, stagger: .15, ease: 'sine.out', clearProps: 'opacity' }, .125);
-        entrance.fromTo('.hero-location', { opacity: 0 }, { opacity: 1, duration: 1.2, ease: 'sine.out', clearProps: 'opacity' }, .3);
+        entrance.fromTo('.hero h1 span', { y: 32, opacity: 0 }, { y: 0, opacity: 1, duration: .85, stagger: .08, ease: 'sine.out', clearProps: 'opacity' }, 0);
+        entrance.fromTo('.wordmark', { opacity: 0 }, { opacity: 1, duration: .7, ease: 'sine.out', clearProps: 'opacity' }, 0);
+        entrance.fromTo('.hero-symbol', { opacity: 0 }, { opacity: 1, duration: .8, stagger: .08, ease: 'sine.out', clearProps: 'opacity' }, .125);
+        entrance.fromTo('.hero-location', { opacity: 0 }, { opacity: 1, duration: .6, ease: 'sine.out', clearProps: 'opacity' }, .3);
       } else {
         gsap.set(['.hero h1 span', '.wordmark', '.hero-symbol', '.hero-location'], { clearProps: 'all' });
       }
@@ -420,7 +421,12 @@
         scrollTrigger: {
           trigger: '.about',
           start: 'top bottom',
-          end: () => ScrollTrigger.getAll().find((trigger) => trigger.pin === document.querySelector('.about')).start - 40,
+          end: () => {
+            // Fall back to the section's own bottom if the pinned trigger is not in the list,
+            // instead of reading .start off undefined during a refresh.
+            const pinned = ScrollTrigger.getAll().find((trigger) => trigger.pin === document.querySelector('.about'));
+            return pinned ? pinned.start - 40 : 'bottom top';
+          },
           scrub: true,
           invalidateOnRefresh: true,
         },
@@ -442,9 +448,35 @@
     });
 
     media.add('(prefers-reduced-motion: reduce)', () => {
-      gsap.set(['.hero h1 span', '.wordmark', '.hero-symbol', '.section-symbol', '.hero-location', '.work h2', '.project', '.project-caption h3', '.project-caption p', '.contact-form'], {
+      // Reduced motion means gentler, not silent: every slide, flip, scale and scrub below is
+      // swapped for a short opacity cross-fade. Opacity alone carries no vestibular motion, so
+      // the content still announces itself without anything travelling across the viewport.
+      const fadeIn = (element, trigger, delay = 0) => {
+        gsap.fromTo(element, { opacity: 0 }, {
+          opacity: 1,
+          duration: .25,
+          delay,
+          ease: 'power1.out',
+          clearProps: 'opacity',
+          ...(trigger ? { scrollTrigger: { trigger, start: 'top 88%', toggleActions: 'play none none none' } } : {}),
+        });
+      };
+
+      // Drop anything the full-motion branch left inline before fading back in.
+      gsap.set(['.hero h1 span', '.wordmark', '.hero-symbol', '.section-symbol', '.hero-location', '.work h2', '.about h2', '.contact h2', '.project', '.project-caption h3', '.project-caption p', '.contact-form'], {
         clearProps: 'all',
       });
+
+      if (!entrancePlayed) {
+        entrancePlayed = true;
+        fadeIn('.hero h1 span', null, 0);
+        fadeIn('.wordmark', null, 0);
+        fadeIn('.hero-symbol', null, .05);
+        fadeIn('.hero-location', null, .1);
+      }
+      gsap.utils.toArray('.section-symbol').forEach((symbol) => fadeIn(symbol, symbol.closest('.section-heading') || symbol.parentElement));
+      gsap.utils.toArray('.about h2, .work h2, .contact h2').forEach((heading) => fadeIn(heading, heading));
+      gsap.utils.toArray('.project, .project-caption h3, .project-caption p, .contact-form').forEach((element) => fadeIn(element, element));
     });
     if (document.fonts) document.fonts.ready.then(() => ScrollTrigger.refresh());
     window.addEventListener('load', () => ScrollTrigger.refresh(), { once: true });
