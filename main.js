@@ -2,21 +2,15 @@
   'use strict';
 
   const root = document.documentElement;
-  const finePointer = window.matchMedia('(any-hover: hover) and (any-pointer: fine)');
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const forcedColors = window.matchMedia('(forced-colors: active)');
-  // Page-wheel smoothing is for pointer-driven desktops only. Touch devices never fire wheel
-  // events, so gate on the *primary* input being a mouse/trackpad instead of on any attached
-  // device (any-pointer/any-hover also match a hovering stylus on a phone).
-  const desktopScroll = window.matchMedia('(hover: hover) and (pointer: fine)');
 
   let disposeScroll = () => {};
   const configureScroll = () => {
     disposeScroll();
-    root.classList.remove('scroll-glide');
-    if (!desktopScroll.matches || reducedMotion.matches) return;
+    if (!finePointer.matches || reducedMotion.matches) return;
 
-    root.classList.add('scroll-glide');
     let target = window.scrollY;
     let current = target;
     let writtenPosition = current;
@@ -38,7 +32,7 @@
       previousTime = time;
       target = Math.max(0, Math.min(target, maxScroll()));
       const dt = elapsed / 1000;
-      // Critically damped follow, tuned by feel: a 100px wheel tick settles in ~930ms.
+
       const stiffness = 8;
       const offset = current - target;
       const spring = (velocity + stiffness * offset) * dt;
@@ -64,9 +58,6 @@
       }
       let element = event.target instanceof Element ? event.target : null;
       while (element && element !== document.body) {
-        // Only hand the wheel back to a form field the user is actually editing. Bailing out on
-        // anything merely under the pointer killed the glide whenever the contact form was under
-        // the cursor, which is exactly what happens at the bottom of the page.
         if (element === document.activeElement && element.matches('input, textarea, select, [contenteditable="true"]')) {
           stop();
           return;
@@ -135,16 +126,27 @@
   };
 
   configureScroll();
-  desktopScroll.addEventListener('change', configureScroll);
+  finePointer.addEventListener('change', configureScroll);
   reducedMotion.addEventListener('change', configureScroll);
 
   document.querySelectorAll('[data-year]').forEach((element) => {
     element.textContent = String(new Date().getFullYear());
   });
 
+  const contactJump = document.querySelector('.hero-cta');
+  const contactSection = document.querySelector('#contact');
+  if (contactJump && contactSection) {
+    contactJump.addEventListener('click', (event) => {
+      event.preventDefault();
+      contactSection.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'start' });
+      contactSection.focus({ preventScroll: true });
+    });
+  }
+
   const form = document.querySelector('.contact-form');
   if (form) {
     const button = form.querySelector('button[type="submit"]');
+    const buttonLabel = button?.querySelector('.button-label');
     const status = form.querySelector('.form-status');
     const fields = Array.from(form.querySelectorAll('[required]'));
     let pending = false;
@@ -155,6 +157,7 @@
       button.disabled = value;
       button.setAttribute('aria-disabled', String(value));
       form.setAttribute('aria-busy', String(value));
+      if (buttonLabel) buttonLabel.textContent = value ? 'SENDING' : 'SEND MESSAGE';
     };
 
     fields.forEach((field) => {
@@ -213,6 +216,97 @@
         setPending(false);
       }
     });
+  }
+
+  const header = document.querySelector('.site-header');
+  if (header) {
+    let lastY = window.scrollY;
+    let hidden = false;
+
+    const setHidden = (value) => {
+      if (hidden === value) return;
+      hidden = value;
+      header.classList.toggle('is-hidden', value);
+    };
+
+    const updateHeader = () => {
+      const y = Math.max(0, window.scrollY);
+      const delta = y - lastY;
+
+      if (reducedMotion.matches || y < 72 || header.contains(document.activeElement)) {
+        setHidden(false);
+        lastY = y;
+        return;
+      }
+      if (Math.abs(delta) < 3) return;
+      setHidden(delta > 0);
+      lastY = y;
+    };
+
+    header.addEventListener('focusin', () => setHidden(false));
+    window.addEventListener('scroll', updateHeader, { passive: true });
+    window.addEventListener('resize', updateHeader);
+    reducedMotion.addEventListener('change', updateHeader);
+
+    const wordmark = header.querySelector('.wordmark');
+    const paper = { r: 248, g: 248, b: 245 };
+    const ink = { r: 27, g: 27, b: 25 };
+    const parseColor = (value) => {
+      const match = value.match(/rgba?\(([^)]+)\)/);
+      if (!match) return null;
+      const parts = match[1].split(/[,/ ]+/).filter(Boolean).map(Number);
+      return { r: parts[0], g: parts[1], b: parts[2], a: parts.length > 3 ? parts[3] : 1 };
+    };
+    const luminance = (color) => {
+      const channel = (value) => {
+        const v = value / 255;
+        return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4);
+      };
+      return .2126 * channel(color.r) + .7152 * channel(color.g) + .0722 * channel(color.b);
+    };
+    const contrast = (a, b) => {
+      const first = luminance(a);
+      const second = luminance(b);
+      return (Math.max(first, second) + .05) / (Math.min(first, second) + .05);
+    };
+    const backgroundAt = (x, y) => {
+      const stack = document.elementsFromPoint(x, y);
+      for (const element of stack) {
+        if (header.contains(element)) continue;
+        const color = parseColor(getComputedStyle(element).backgroundColor);
+        if (!color || color.a <= 0) continue;
+        if (color.a >= 1) return color;
+        return {
+          r: color.r * color.a + paper.r * (1 - color.a),
+          g: color.g * color.a + paper.g * (1 - color.a),
+          b: color.b * color.a + paper.b * (1 - color.a),
+        };
+      }
+      return paper;
+    };
+    let contrastFrame = 0;
+    const updateContrast = () => {
+      contrastFrame = 0;
+      if (!wordmark) return;
+      const box = wordmark.getBoundingClientRect();
+      if (box.bottom < 0) return;
+      const y = Math.max(1, box.top + box.height / 2);
+      const samples = [box.left + 2, box.left + box.width / 2, box.right - 2].map((x) => backgroundAt(x, y));
+      const onInk = Math.min(...samples.map((color) => contrast(color, ink)));
+      const onPaper = Math.min(...samples.map((color) => contrast(color, paper)));
+      header.classList.toggle('is-inverted', onPaper > onInk);
+    };
+    const scheduleContrast = () => {
+      if (!contrastFrame) contrastFrame = window.requestAnimationFrame(updateContrast);
+    };
+
+    window.addEventListener('scroll', scheduleContrast, { passive: true });
+    window.addEventListener('resize', scheduleContrast);
+    header.addEventListener('transitionend', scheduleContrast);
+    window.addEventListener('load', scheduleContrast, { once: true });
+    if (document.fonts) document.fonts.ready.then(scheduleContrast);
+    updateHeader();
+    updateContrast();
   }
 
   const setupWordReveal = (gsap, ScrollTrigger) => {
@@ -288,48 +382,46 @@
       originalText.push({ element, text });
       return Array.from(element.querySelectorAll('.motion-word'));
     };
+    const maskWord = (word) => {
+      const mask = document.createElement('span');
+      mask.className = 'mask-word';
+      word.before(mask);
+      mask.append(word);
+      return word;
+    };
 
     const heading = document.querySelector('.work h2');
     if (heading) {
-      const words = wrapWords(heading);
-      gsap.fromTo(words, { y: 14, opacity: 0 }, {
-        y: 0,
-        opacity: 1,
-        duration: .8,
-        stagger: .14,
-        ease: 'power3.out',
-        scrollTrigger: { trigger: heading, start: 'top 85%', toggleActions: 'play none none reverse' },
+      const words = wrapWords(heading).map(maskWord);
+      gsap.fromTo(words, { yPercent: 118 }, {
+        yPercent: 0,
+        duration: 1.15,
+        stagger: .11,
+        ease: 'expo.out',
+        scrollTrigger: { trigger: heading, start: 'top 88%', toggleActions: 'play none none reverse' },
       });
     }
 
     gsap.utils.toArray('.project').forEach((project, index) => {
       const captionWords = [];
       project.querySelectorAll('.project-caption h3, .project-caption p').forEach((element) => {
-        captionWords.push(...wrapWords(element));
+        captionWords.push(...wrapWords(element).map(maskWord));
       });
-      gsap.fromTo(project, {
-        y: 28,
-        opacity: 0,
-        rotationY: index ? 12 : -12,
-        rotationX: 55,
-        transformOrigin: '50% 100%',
-        transformPerspective: 900,
-      }, {
-        y: 0,
+      gsap.fromTo(project, { yPercent: 18, scale: .93, opacity: 0 }, {
+        yPercent: 0,
+        scale: 1,
         opacity: 1,
-        rotationY: 0,
-        rotationX: 0,
-        duration: 1.2,
-        ease: 'power3.out',
-        scrollTrigger: { trigger: project, start: 'top 88%', toggleActions: 'play none none reverse' },
+        duration: 1.35,
+        delay: index * .12,
+        ease: 'expo.out',
+        scrollTrigger: { trigger: project, start: 'top 90%', toggleActions: 'play none none reverse' },
       });
-      gsap.fromTo(captionWords, { y: 10, opacity: 0 }, {
-        y: 0,
-        opacity: 1,
-        duration: .7,
-        stagger: .055,
-        ease: 'power3.out',
-        scrollTrigger: { trigger: project, start: 'top 84%', toggleActions: 'play none none reverse' },
+      gsap.fromTo(captionWords, { yPercent: 112 }, {
+        yPercent: 0,
+        duration: .9,
+        stagger: .05,
+        ease: 'expo.out',
+        scrollTrigger: { trigger: project, start: 'top 78%', toggleActions: 'play none none reverse' },
       });
     });
 
@@ -395,9 +487,9 @@
         entrance.fromTo('.hero h1 span', { y: 32, opacity: 0 }, { y: 0, opacity: 1, duration: .85, stagger: .08, ease: 'sine.out', clearProps: 'opacity' }, 0);
         entrance.fromTo('.wordmark', { opacity: 0 }, { opacity: 1, duration: .7, ease: 'sine.out', clearProps: 'opacity' }, 0);
         entrance.fromTo('.hero-symbol', { opacity: 0 }, { opacity: 1, duration: .8, stagger: .08, ease: 'sine.out', clearProps: 'opacity' }, .125);
-        entrance.fromTo('.hero-location', { opacity: 0 }, { opacity: 1, duration: .6, ease: 'sine.out', clearProps: 'opacity' }, .3);
+        entrance.fromTo('.hero-foot', { opacity: 0 }, { opacity: 1, duration: .6, ease: 'sine.out', clearProps: 'opacity' }, .3);
       } else {
-        gsap.set(['.hero h1 span', '.wordmark', '.hero-symbol', '.hero-location'], { clearProps: 'all' });
+        gsap.set(['.hero h1 span', '.wordmark', '.hero-symbol', '.hero-foot'], { clearProps: 'all' });
       }
       const spinOnScroll = (selector, trigger, start = 'top top', end = 'bottom top') => {
         gsap.utils.toArray(selector).forEach((symbol, index) => {
@@ -422,8 +514,6 @@
           trigger: '.about',
           start: 'top bottom',
           end: () => {
-            // Fall back to the section's own bottom if the pinned trigger is not in the list,
-            // instead of reading .start off undefined during a refresh.
             const pinned = ScrollTrigger.getAll().find((trigger) => trigger.pin === document.querySelector('.about'));
             return pinned ? pinned.start - 40 : 'bottom top';
           },
@@ -441,16 +531,68 @@
       });
       const cleanupSelectedWork = setupSelectedWork(gsap);
       setupContactReveal(gsap);
+
+      const horizontalWork = gsap.matchMedia();
+      horizontalWork.add('(min-width: 900px) and (hover: hover) and (pointer: fine)', () => {
+        const work = document.querySelector('.work');
+        const viewport = work?.querySelector('.projects-grid');
+        const track = work?.querySelector('.projects-track');
+        if (!work || !viewport || !track) return;
+
+        work.classList.add('is-horizontal');
+        ScrollTrigger.refresh();
+
+        const panels = () => Array.from(track.children);
+        const distance = () => {
+          const items = panels();
+          if (items.length < 2) return 0;
+          const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+          return Math.max(0, Math.round((items[0].offsetWidth + gap) * (items.length - 1)));
+        };
+
+        const slide = gsap.timeline({
+          scrollTrigger: {
+            trigger: viewport,
+            start: 'top top',
+            end: () => `+=${Math.round(distance() * 1.15)}`,
+            pin: true,
+            pinSpacing: true,
+            anticipatePin: 1,
+            scrub: .7,
+            invalidateOnRefresh: true,
+          },
+        });
+
+        slide.to(track, { x: () => -distance(), ease: 'power1.inOut' }, 0);
+
+        const revealFocused = (event) => {
+          const project = event.target instanceof Element ? event.target.closest('.project') : null;
+          const trigger = slide.scrollTrigger;
+          if (!project || !trigger) return;
+          const items = panels();
+          const progress = items.length > 1 ? items.indexOf(project) / (items.length - 1) : 0;
+          window.scrollTo(0, trigger.start + (trigger.end - trigger.start) * progress);
+        };
+        track.addEventListener('focusin', revealFocused);
+
+        return () => {
+          track.removeEventListener('focusin', revealFocused);
+          slide.scrollTrigger?.kill();
+          slide.kill();
+          work.classList.remove('is-horizontal');
+          gsap.set(track, { clearProps: 'transform' });
+          ScrollTrigger.refresh();
+        };
+      });
+
       return () => {
         cleanupWordReveal();
         cleanupSelectedWork();
+        horizontalWork.revert();
       };
     });
 
     media.add('(prefers-reduced-motion: reduce)', () => {
-      // Reduced motion means gentler, not silent: every slide, flip, scale and scrub below is
-      // swapped for a short opacity cross-fade. Opacity alone carries no vestibular motion, so
-      // the content still announces itself without anything travelling across the viewport.
       const fadeIn = (element, trigger, delay = 0) => {
         gsap.fromTo(element, { opacity: 0 }, {
           opacity: 1,
@@ -462,8 +604,7 @@
         });
       };
 
-      // Drop anything the full-motion branch left inline before fading back in.
-      gsap.set(['.hero h1 span', '.wordmark', '.hero-symbol', '.section-symbol', '.hero-location', '.work h2', '.about h2', '.contact h2', '.project', '.project-caption h3', '.project-caption p', '.contact-form'], {
+      gsap.set(['.hero h1 span', '.wordmark', '.hero-symbol', '.section-symbol', '.hero-foot', '.work h2', '.about h2', '.contact h2', '.project', '.project-caption h3', '.project-caption p', '.contact-form'], {
         clearProps: 'all',
       });
 
@@ -472,7 +613,7 @@
         fadeIn('.hero h1 span', null, 0);
         fadeIn('.wordmark', null, 0);
         fadeIn('.hero-symbol', null, .05);
-        fadeIn('.hero-location', null, .1);
+        fadeIn('.hero-foot', null, .1);
       }
       gsap.utils.toArray('.section-symbol').forEach((symbol) => fadeIn(symbol, symbol.closest('.section-heading') || symbol.parentElement));
       gsap.utils.toArray('.about h2, .work h2, .contact h2').forEach((heading) => fadeIn(heading, heading));
@@ -490,7 +631,7 @@
     disposeCursor();
     root.classList.remove('custom-cursor');
     cursor.classList.add('is-hidden');
-    cursor.classList.remove('is-hovering');
+    cursor.classList.remove('is-hovering', 'is-typing');
     if (!finePointer.matches || forcedColors.matches) return;
 
     let frame = 0;
@@ -501,6 +642,7 @@
     let targetY = 0;
     let previousTime = 0;
     let hovering = false;
+    let typing = false;
     let cursorAngle = 0;
     cursor.style.setProperty('--cursor-angle', '0deg');
 
@@ -533,20 +675,23 @@
       if (!frame) frame = window.requestAnimationFrame(render);
     };
 
-    const setHover = (next) => {
-      if (next === hovering) return;
-      hovering = next;
+    const hover = (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const nextTyping = Boolean(target && target.closest('input, textarea, select, [contenteditable="true"]'));
+      const nextHover = !nextTyping && Boolean(target && target.closest('a, button, .project-preview'));
+      if (nextTyping === typing && nextHover === hovering) return;
+      typing = nextTyping;
+      hovering = nextHover;
       cursorAngle += 180;
       cursor.style.setProperty('--cursor-angle', `${cursorAngle}deg`);
-      cursor.classList.toggle('is-hovering', next);
-    };
-
-    const hover = (event) => {
-      setHover(event.target instanceof Element && Boolean(event.target.closest('a, button, .project-preview')));
+      cursor.classList.toggle('is-typing', typing);
+      cursor.classList.toggle('is-hovering', hovering);
     };
 
     const hide = () => {
-      setHover(false);
+      hovering = false;
+      typing = false;
+      cursor.classList.remove('is-hovering', 'is-typing');
       cursor.classList.add('is-hidden');
       root.classList.remove('custom-cursor');
       window.cancelAnimationFrame(frame);
@@ -555,6 +700,9 @@
       initialized = false;
     };
 
+    const tap = (event) => {
+      if (event.pointerType !== 'mouse') hide();
+    };
     const keyboard = (event) => {
       if (event.key === 'Tab') hide();
     };
@@ -563,6 +711,7 @@
     };
 
     window.addEventListener('pointermove', move, { passive: true });
+    window.addEventListener('pointerdown', tap, { passive: true });
     document.addEventListener('pointerover', hover, { passive: true });
     document.documentElement.addEventListener('pointerleave', hide);
     window.addEventListener('blur', hide);
@@ -572,6 +721,7 @@
     disposeCursor = () => {
       hide();
       window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerdown', tap);
       document.removeEventListener('pointerover', hover);
       document.documentElement.removeEventListener('pointerleave', hide);
       window.removeEventListener('blur', hide);

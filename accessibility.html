@@ -3,29 +3,34 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f4ef">
-  <meta name="description" content="Accessibility features, WCAG 2.2 AA goals, and how to report an accessibility issue on Liam Huang's portfolio.">
+  <meta name="theme-color" content="#f8f8f5">
+  <meta name="description" content="Accessibility features and WCAG 2.2 AA goals for Liam Huang's portfolio, plus known limitations and how to report an accessibility issue on this site.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Accessibility Statement | Liam Huang">
-  <meta property="og:description" content="Accessibility features, WCAG 2.2 AA goals, and how to report an accessibility issue on Liam Huang's portfolio.">
+  <meta property="og:title" content="Accessibility Statement | Liam Huang, Website Developer">
+  <meta property="og:description" content="Accessibility features and WCAG 2.2 AA goals for Liam Huang's portfolio, plus known limitations and how to report an accessibility issue on this site.">
   <meta property="og:url" content="https://liamhuang.dev/accessibility">
   <meta property="og:site_name" content="Liam Huang">
   <meta property="og:locale" content="en_US">
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Accessibility Statement | Liam Huang">
-  <meta name="twitter:description" content="Accessibility features, WCAG 2.2 AA goals, and how to report an accessibility issue on Liam Huang's portfolio.">
+  <meta property="og:image" content="https://liamhuang.dev/og.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Liam Huang — Website Developer, Boston, Massachusetts.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Accessibility Statement | Liam Huang, Website Developer">
+  <meta name="twitter:description" content="Accessibility features and WCAG 2.2 AA goals for Liam Huang's portfolio, plus known limitations and how to report an accessibility issue on this site.">
+  <meta name="twitter:image" content="https://liamhuang.dev/og.png">
+  <meta name="twitter:image:alt" content="Liam Huang — Website Developer, Boston, Massachusetts.">
   <link rel="canonical" href="https://liamhuang.dev/accessibility">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M8 12h48L32 54Z' fill='%23223B64' stroke='%23fff' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261006-symbols">
-  <script defer src="main.js?v=20261006-symbols"></script>
-  <title>Accessibility Statement | Liam Huang</title>
+  <link rel="preload" href="fonts/switzer-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css?v=20261201-clean">
+  <script defer src="main.js?v=20261201-clean"></script>
+  <title>Accessibility Statement | Liam Huang, Website Developer</title>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
-  <header class="site-header"><a class="wordmark" href="/">LIAM HUANG</a></header>
+  <header class="site-header"><a class="wordmark" href="index.html">LIAM HUANG</a></header>
   <main class="legal-page" id="main" tabindex="-1">
     <h1>ACCESSIBILITY<br>STATEMENT</h1>
     <p class="updated">Last updated: October 6, 2026</p>
@@ -42,19 +47,22 @@
       <li>The film-grain texture is static and never blocks text selection or controls.</li>
       <li>Reduced-motion support that replaces movement with short opacity cross-fades rather than removing feedback altogether.</li>
       <li>Respect for high-contrast preferences. If your system requests more contrast, the About text uses full-strength color with no reveal, secondary text is darkened, and form fields and project previews gain a solid outline.</li>
-      <li>A native cursor during keyboard navigation, with a custom pointer for mouse input. Touch scrolling remains native. Desktop wheel scrolling glides to a stop, while keyboard scrolling, zoom gestures, and form controls retain native behavior.</li>
+      <li>A native cursor during keyboard navigation, with a custom pointer for mouse input that becomes a caret over form fields. Touch scrolling remains native. Desktop wheel scrolling glides to a stop, while keyboard scrolling, zoom gestures, and form controls retain native behavior.</li>
       <li>Core content and the contact form remain available without JavaScript or if animation resources fail to load.</li>
     </ul>
     <h2>Known limitations</h2>
     <p>Unrevealed About words use light gray (#D9D6D2), which does not meet WCAG AA text contrast on the page background. Words switch to warm near-black in reading order as you scroll. With JavaScript disabled or in print, the full text uses the default warm near-black color. If your system requests more contrast, that gray is not used at all: every About word renders in warm near-black from the start.</p>
     <p>With reduced motion enabled, movement is replaced by short opacity cross-fades rather than removed: scroll glide, About pinning and the word reveal, hero and section movement, card flips, and positional scroll animations are all off, and the hero, About heading, section headings, project cards, and contact form instead fade in once. The About text is fully visible in warm near-black. The custom pointer uses reduced smoothing, and hover transitions are nearly instant. Visitors who are sensitive to even this limited motion may prefer disabling motion or using a browser or operating system setting that blocks animation.</p>
     <p>The contact form continues to FormSubmit, whose spam verification and confirmation pages are controlled by a third party. Their accessibility can vary. You can bypass the form and email <a href="mailto:developer@liamhuang.dev">developer@liamhuang.dev</a> directly.</p>
-    <p>The fixed header uses warm near-black text above page content. In forced-colors mode, the custom pointer is disabled and the fixed header follows system colors. Motion does not convey information unavailable in the text. Project previews are explicitly labeled placeholders.</p>
+    <p>The fixed header switches between warm near-black and paper by measuring the contrast of what sits behind the wordmark, so it stays legible over project cards and other dark surfaces. In forced-colors mode, the custom pointer is disabled and the fixed header follows system colors. Motion does not convey information unavailable in the text. Project previews are explicitly labeled placeholders.</p>
     <h2>Compatibility</h2>
     <p>The site uses standard HTML, CSS, and JavaScript and is intended for current versions of major browsers. Screen reader behavior depends on the browser and assistive technology combination. Browser zoom, keyboard navigation, and operating-system reduced-motion settings can be used without special site controls.</p>
     <h2>Feedback and assistance</h2>
     <p>If anything prevents you from using the site, email <a href="mailto:developer@liamhuang.dev">developer@liamhuang.dev</a>. If possible, include the page, what you were trying to do, and the browser or assistive technology involved. You do not need to disclose a disability. I will review the issue and work toward a practical solution or provide the information another way.</p>
   </main>
-  <footer class="site-footer"><p>© <span data-year>2026</span> Liam Huang</p><a class="github-link" href="https://github.com/adurnos" target="_blank" rel="noopener noreferrer">GitHub<span class="sr-only"> (opens in a new tab)</span></a><nav aria-label="Legal"><a href="/privacy">Privacy</a><a href="/accessibility" aria-current="page">Accessibility</a></nav></footer>
+  <footer class="site-footer"><p>© <span data-year>2026</span> Liam Huang</p><a href="https://github.com/adurnos" target="_blank" rel="noopener noreferrer">GitHub<span class="sr-only"> (opens in a new tab)</span></a><nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="accessibility.html" aria-current="page">Accessibility</a></nav></footer>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebPage","@id":"https://liamhuang.dev/accessibility#webpage","url":"https://liamhuang.dev/accessibility","name":"Accessibility Statement","description":"Accessibility features and WCAG 2.2 AA goals for Liam Huang's portfolio, plus known limitations and how to report an accessibility issue.","inLanguage":"en","isPartOf":{"@type":"WebSite","url":"https://liamhuang.dev/","name":"Liam Huang"},"publisher":{"@type":"Person","name":"Liam Huang","url":"https://liamhuang.dev/"}}
+  </script>
 </body>
 </html>
